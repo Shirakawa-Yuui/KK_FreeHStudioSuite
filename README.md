@@ -7,7 +7,7 @@
 
 简单而言，本插件的功能是将工作室的光照、画面效果应用到自由H。
 
-作用于自由H，按F8进入菜单设置。
+作用于自由H，按F8进入设置菜单。
 
 
 ## 预设与场景
@@ -33,7 +33,7 @@ dotnet build src/FreeHSuite.KK/KK.FreeHSuite.csproj -c Release --no-restore
 
 `src/FreeHSuite.KK/bin/Release/KK_FreeHStudioSuite.dll`
 
-NuGet 依赖版本见 [`src/FreeHSuite.KK/KK.FreeHSuite.csproj`](src/FreeHSuite.KK/KK.FreeHSuite.csproj)。项目只包含源代码、构建配置和文档，不包含游戏资产、角色卡、场景、日志、截图或本机绝对路径。
+NuGet 依赖版本见 [`src/FreeHSuite.KK/KK.FreeHSuite.csproj`](src/FreeHSuite.KK/KK.FreeHSuite.csproj)。
 
 ## 许可
 
