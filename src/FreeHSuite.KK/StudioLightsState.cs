@@ -64,8 +64,8 @@ namespace KK_FreeHStudioSuite
     }
 
     /// <summary>
-    /// Scene-only color wash. It tints Studio environment ambient colors and the colors of lights
-    /// targeting only Map layers; character light and camera LUTs are left untouched.
+    /// Scene-only single-color overlay. Applied as a character-masked camera LUT so it affects the
+    /// scene/background but not character pixels. The fields mirror LensColorFilterData.
     /// </summary>
     [Serializable]
     public class SceneColorFilterData

@@ -53,6 +53,10 @@ namespace KK_FreeHStudioSuite
         private AmplifyColorEffect _customLensFilter;
         private Texture2D _customLensLut;
         private string _customLensLutKey = "";
+        private AmplifyColorEffect _customSceneFilter;
+        private Texture2D _customSceneLut;
+        private string _customSceneLutKey = "";
+        private SceneFilterMaskRenderer _sceneFilterMask;
 
         public bool IsInFreeH { get { return _proc != null; } }
         public bool IsReady { get { return _ready && _effector != null && _camera != null; } }
@@ -163,6 +167,7 @@ namespace KK_FreeHStudioSuite
             if (!_active && !_originalCaptured) return;
             TryRestore();
             DestroyCustomLensFilter();
+            DestroyCustomSceneFilter();
             _active = false;
             FreeHStudioSuite.Logger.LogInfo("Screen effects override disabled; H original values restored.");
         }
@@ -199,6 +204,7 @@ namespace KK_FreeHStudioSuite
             if (_proc == null) return;
             TryRestore();
             DestroyCustomLensFilter();
+            DestroyCustomSceneFilter();
             _active = false;
             _ready = false;
             _proc = null;
@@ -291,6 +297,8 @@ namespace KK_FreeHStudioSuite
         {
             if (!_originalCaptured) return;
             if (_customLensFilter != null) _customLensFilter.enabled = false;
+            if (_customSceneFilter != null) _customSceneFilter.enabled = false;
+            if (_sceneFilterMask != null) _sceneFilterMask.SetActive(false);
             foreach (SavedEffectState state in _savedEffects)
             {
                 if (state.Effect == null) continue;
@@ -503,6 +511,7 @@ namespace KK_FreeHStudioSuite
             });
 
             ApplyCustomLensFilter(s);
+            ApplyCustomSceneFilter(s);
         }
 
         private void ApplyCustomLensFilter(ScreenEffectsState s)
@@ -558,18 +567,26 @@ namespace KK_FreeHStudioSuite
 
         private static Texture2D BuildCustomLensLut(LensColorFilterData d)
         {
+            return BuildColorOverlayLut(d.tint, d.strength, d.saturation, d.contrast, d.brightness, "FHSuiteCustomLensLut");
+        }
+
+        private static Texture2D BuildCustomSceneLut(SceneColorFilterData d)
+        {
+            return BuildColorOverlayLut(d.tint, d.strength, d.saturation, d.contrast, d.brightness, "FHSuiteCustomSceneLut");
+        }
+
+        private static Texture2D BuildColorOverlayLut(ColorValue tintValue, float opacity, float saturation, float contrast, float brightness, string name)
+        {
             // Amplify Color's 2D-packed LUT layout (same as AmplifyColorBase.CreateDefaultLut):
             // 32 slices of blue, each 32 rows of green x 32 columns of red.
             Texture2D tex = new Texture2D(1024, 32, TextureFormat.RGB24, false, true);
-            tex.name = "FHSuiteCustomLensLut";
+            tex.name = name;
             tex.hideFlags = HideFlags.HideAndDontSave;
             tex.filterMode = FilterMode.Bilinear;
             tex.wrapMode = TextureWrapMode.Clamp;
             Color32[] px = new Color32[1024 * 32];
-            Color tint = d.tint.ToColor();
-            float tintR = Mathf.Lerp(1f, tint.r, d.strength);
-            float tintG = Mathf.Lerp(1f, tint.g, d.strength);
-            float tintB = Mathf.Lerp(1f, tint.b, d.strength);
+            Color tint = tintValue.ToColor();
+            float alpha = Mathf.Clamp01(opacity);
             for (int bi = 0; bi < 32; bi++)
             {
                 float b = bi / 31f;
@@ -580,15 +597,18 @@ namespace KK_FreeHStudioSuite
                     {
                         float r = ri / 31f;
                         float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-                        r = lum + (r - lum) * d.saturation;
-                        g = lum + (g - lum) * d.saturation;
-                        b = lum + (b - lum) * d.saturation;
-                        r = (r - 0.5f) * d.contrast + 0.5f;
-                        g = (g - 0.5f) * d.contrast + 0.5f;
-                        b = (b - 0.5f) * d.contrast + 0.5f;
-                        r = Mathf.Clamp01(r * tintR * d.brightness);
-                        g = Mathf.Clamp01(g * tintG * d.brightness);
-                        b = Mathf.Clamp01(b * tintB * d.brightness);
+                        r = lum + (r - lum) * saturation;
+                        g = lum + (g - lum) * saturation;
+                        b = lum + (b - lum) * saturation;
+                        r = (r - 0.5f) * contrast + 0.5f;
+                        g = (g - 0.5f) * contrast + 0.5f;
+                        b = (b - 0.5f) * contrast + 0.5f;
+                        // Alpha-over single color: strength is the opacity of the solid color layer.
+                        // At 1.0 the result is exactly the chosen tint color (brightness/saturation etc.
+                        // only affect the underlying image, which is fully covered at that point).
+                        r = Mathf.Lerp(Mathf.Clamp01(r * brightness), tint.r, alpha);
+                        g = Mathf.Lerp(Mathf.Clamp01(g * brightness), tint.g, alpha);
+                        b = Mathf.Lerp(Mathf.Clamp01(b * brightness), tint.b, alpha);
                         px[bi * 32 + gi * 1024 + ri] = new Color32((byte)Mathf.RoundToInt(r * 255f), (byte)Mathf.RoundToInt(g * 255f), (byte)Mathf.RoundToInt(b * 255f), 255);
                     }
                 }
@@ -612,6 +632,97 @@ namespace KK_FreeHStudioSuite
                 _customLensLut = null;
             }
             _customLensLutKey = "";
+        }
+
+        private void ApplyCustomSceneFilter(ScreenEffectsState s)
+        {
+            SceneColorFilterData d = s == null ? null : s.sceneColorFilter;
+            if (d == null || !d.enabled || _camera == null)
+            {
+                if (_customSceneFilter != null) _customSceneFilter.enabled = false;
+                if (_sceneFilterMask != null) _sceneFilterMask.SetActive(false);
+                return;
+            }
+            try
+            {
+                if (_customSceneFilter == null)
+                {
+                    AmplifyColorEffect f = _camera.gameObject.AddComponent<AmplifyColorEffect>();
+                    if (f == null)
+                    {
+                        FreeHStudioSuite.Logger.LogWarning("Screen effects: could not add custom scene AmplifyColorEffect; custom scene filter skipped.");
+                        return;
+                    }
+                    f.enabled = false;
+                    f.UseVolumes = false;
+                    f.UseDepthMask = false;
+                    f.MaskTexture = null;
+                    f.Tonemapper = AmplifyColor.Tonemapping.Disabled;
+                    f.Exposure = 1f;
+                    f.ApplyDithering = false;
+                    f.BlendAmount = 0f;
+                    f.LutBlendTexture = null;
+                    _customSceneFilter = f;
+                    FreeHStudioSuite.Logger.LogInfo("Screen effects: added independent custom scene filter (masked AmplifyColorEffect on H camera).");
+                }
+                if (_sceneFilterMask == null)
+                {
+                    int charaMask = 0;
+                    try { if (_proc != null && _proc.lightCamera != null) charaMask = _proc.lightCamera.cullingMask; }
+                    catch { }
+                    if (charaMask == 0) charaMask = LayerMask.GetMask("Chara");
+                    GameObject maskGo = new GameObject("FreeHStudioSuite_SceneFilterMask");
+                    maskGo.transform.SetParent(_camera.transform, false);
+                    SceneFilterMaskRenderer renderer = maskGo.AddComponent<SceneFilterMaskRenderer>();
+                    renderer.Initialize(_camera, charaMask);
+                    _sceneFilterMask = renderer;
+                }
+                if (_customSceneFilter.MaskTexture != _sceneFilterMask.MaskTexture)
+                    _customSceneFilter.MaskTexture = _sceneFilterMask.MaskTexture;
+                string key = d.tint.r.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + d.tint.g.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + d.tint.b.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                    + "," + d.strength.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + d.saturation.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + d.contrast.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + d.brightness.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                if (_customSceneLut == null || key != _customSceneLutKey)
+                {
+                    Texture2D old = _customSceneLut;
+                    _customSceneLut = BuildCustomSceneLut(d);
+                    _customSceneFilter.LutTexture = _customSceneLut;
+                    _customSceneFilter.LutBlendTexture = null;
+                    _customSceneFilter.BlendAmount = 0f;
+                    _customSceneLutKey = key;
+                    if (old != null) UnityEngine.Object.Destroy(old);
+                    FreeHStudioSuite.Logger.LogInfo("Screen effects: custom scene color LUT rebuilt (character-masked): tint=(" + d.tint.r.ToString("F3") + "," + d.tint.g.ToString("F3") + "," + d.tint.b.ToString("F3") + ") opacity=" + d.strength.ToString("F3") + " saturation=" + d.saturation.ToString("F3") + " contrast=" + d.contrast.ToString("F3") + " brightness=" + d.brightness.ToString("F3"));
+                }
+                _sceneFilterMask.SetActive(true);
+                _customSceneFilter.enabled = true;
+            }
+            catch (Exception ex)
+            {
+                if (_customSceneFilter != null) _customSceneFilter.enabled = false;
+                if (_sceneFilterMask != null) _sceneFilterMask.SetActive(false);
+                FreeHStudioSuite.Logger.LogWarning("Screen effects: custom scene color filter failed: " + ex.Message);
+            }
+        }
+
+        private void DestroyCustomSceneFilter()
+        {
+            if (_customSceneFilter != null)
+            {
+                _customSceneFilter.enabled = false;
+                UnityEngine.Object.Destroy(_customSceneFilter);
+                _customSceneFilter = null;
+            }
+            if (_sceneFilterMask != null)
+            {
+                _sceneFilterMask.SetActive(false);
+                UnityEngine.Object.Destroy(_sceneFilterMask.gameObject);
+                _sceneFilterMask = null;
+            }
+            if (_customSceneLut != null)
+            {
+                UnityEngine.Object.Destroy(_customSceneLut);
+                _customSceneLut = null;
+            }
+            _customSceneLutKey = "";
         }
 
         /// <summary>

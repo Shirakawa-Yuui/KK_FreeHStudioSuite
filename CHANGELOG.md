@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Lens and scene custom color filters now composite a solid single-color overlay: strength is opacity, and at 100% the tint color fully covers the affected image.
+- The scene color filter is now a real character-masked camera post-process instead of a lighting tint. It affects scene/background pixels and leaves characters untouched.
+- UI labels clarified as filter opacity.
+
 ## 1.0.0
 
 - First stable release.

@@ -307,7 +307,9 @@ namespace KK_FreeHStudioSuite
                 RenderSettings.reflectionBounces = 0;
                 RenderSettings.ambientProbe = new UnityEngine.Rendering.SphericalHarmonicsL2();
                 RenderSettings.reflectionIntensity = 0.7f;
-                ApplySceneAmbientTint(null);
+                RenderSettings.ambientSkyColor = new Color(0.318f, 0.3405f, 0.3885f, 1.5f);
+                RenderSettings.ambientEquatorColor = new Color(0.171f, 0.1875f, 0.1995f, 1.5f);
+                RenderSettings.ambientGroundColor = new Color(0.0705f, 0.0645f, 0.0525f, 1.5f);
                 RenderSettings.ambientIntensity = 1.5f;
                 try { LightmapSettings.lightmaps = new LightmapData[0]; }
                 catch (Exception ex) { FreeHStudioSuite.Logger.LogWarning("Studio lights takeover: clearing H baked lightmaps failed: " + ex.Message); }
@@ -398,7 +400,7 @@ namespace KK_FreeHStudioSuite
         /// imported scene lights and are applied on top of them (or on top of H's normal lighting when
         /// the module is manually enabled without scene takeover).
         /// </summary>
-        private void EnsureCustomLights(StudioLightsState s, SceneColorFilterData sceneFilter)
+        private void EnsureCustomLights(StudioLightsState s)
         {
             if (s == null) return;
             if (s.customSceneLight == null) s.customSceneLight = new StudioCustomFillLightData();
@@ -422,47 +424,7 @@ namespace KK_FreeHStudioSuite
                 if (cameraMask != 0) _customCameraLight.cullingMask = cameraMask;
             }
             ApplyCustomFill(_customSceneLight, s.customSceneLight, false);
-            ApplySceneColorToLight(_customSceneLight, sceneFilter);
             ApplyCustomFill(_customCameraLight, s.customCameraLight, true);
-        }
-
-        private static Color ApplySceneColor(Color source, SceneColorFilterData filter)
-        {
-            if (filter == null || !filter.enabled || filter.tint == null) return source;
-            float r = source.r;
-            float g = source.g;
-            float b = source.b;
-            float lum = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-            r = lum + (r - lum) * filter.saturation;
-            g = lum + (g - lum) * filter.saturation;
-            b = lum + (b - lum) * filter.saturation;
-            r = (r - 0.5f) * filter.contrast + 0.5f;
-            g = (g - 0.5f) * filter.contrast + 0.5f;
-            b = (b - 0.5f) * filter.contrast + 0.5f;
-            float k = Mathf.Clamp01(filter.strength);
-            float tr = Mathf.Lerp(1f, Mathf.Clamp01(filter.tint.r), k);
-            float tg = Mathf.Lerp(1f, Mathf.Clamp01(filter.tint.g), k);
-            float tb = Mathf.Lerp(1f, Mathf.Clamp01(filter.tint.b), k);
-            return new Color(Mathf.Clamp01(r * tr), Mathf.Clamp01(g * tg), Mathf.Clamp01(b * tb), source.a);
-        }
-
-        private static void ApplySceneColorToLight(Light light, SceneColorFilterData filter)
-        {
-            if (light == null || filter == null || !filter.enabled) return;
-            light.color = ApplySceneColor(light.color, filter);
-            light.intensity *= filter.brightness;
-        }
-
-        /// <summary>
-        /// Tint only the Studio environment ambient used by takeover and lights that target Map
-        /// layers. The character light and the camera lens LUTs are not touched.
-        /// </summary>
-        private static void ApplySceneAmbientTint(SceneColorFilterData filter)
-        {
-            RenderSettings.ambientSkyColor = ApplySceneColor(new Color(0.318f, 0.3405f, 0.3885f, 1.5f), filter);
-            RenderSettings.ambientEquatorColor = ApplySceneColor(new Color(0.171f, 0.1875f, 0.1995f, 1.5f), filter);
-            RenderSettings.ambientGroundColor = ApplySceneColor(new Color(0.0705f, 0.0645f, 0.0525f, 1.5f), filter);
-            RenderSettings.ambientIntensity = 1.5f * (filter != null && filter.enabled ? filter.brightness : 1f);
         }
 
         private static Light CreateCustomLight(Transform parent, string name, int mask)
@@ -544,10 +506,8 @@ namespace KK_FreeHStudioSuite
             ApplyCharaEveryFrame();
             if (s == null) return;
             s.Sanitize();
-            SceneColorFilterData sceneFilter = FreeHStudioSuite.ScreenEffects == null ? null : FreeHStudioSuite.ScreenEffects.Working.sceneColorFilter;
             ApplyTakeover(s.takeoverHLights);
-            if (_takeoverActive) ApplySceneAmbientTint(sceneFilter);
-            EnsureCustomLights(s, sceneFilter);
+            EnsureCustomLights(s);
             string sig = Signature(s);
             if (_root == null || sig != _builtSignature)
             {
@@ -569,10 +529,6 @@ namespace KK_FreeHStudioSuite
             {
                 if (created == null || created.Root == null || created.Light == null || created.Data == null) continue;
                 UpdateLightObject(created);
-                int mapMask = LayerMask.GetMask("Map", "MapNoShadow");
-                int charaMask = _charaLight != null ? _charaLight.cullingMask : LayerMask.GetMask("Chara");
-                bool sceneOnly = (created.Light.cullingMask & mapMask) != 0 && (created.Light.cullingMask & charaMask) == 0;
-                if (sceneOnly) ApplySceneColorToLight(created.Light, sceneFilter);
             }
             if (verbose)
                 FreeHStudioSuite.Logger.LogInfo("Studio lights: applied " + _created.Count + " scene Light object(s); anchor " + (s.anchorValid ? "(" + s.anchorX.ToString("F3") + "," + s.anchorY.ToString("F3") + "," + s.anchorZ.ToString("F3") + ") yaw " + s.anchorYaw.ToString("F2") : "(origin)") + " aligned to H start.");
