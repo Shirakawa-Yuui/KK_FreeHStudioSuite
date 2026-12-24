@@ -73,9 +73,6 @@ namespace KK_FreeHStudioSuite
         public bool enabled = false;
         public ColorValue tint = new ColorValue(1f, 1f, 1f, 1f);
         public float strength = 0.5f;
-        public float saturation = 1f;
-        public float contrast = 1f;
-        public float brightness = 1f;
 
         public SceneColorFilterData Clone()
         {

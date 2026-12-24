@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2
+
+- Custom lens and scene filters now use only color and opacity. Removed the unused saturation, contrast and brightness controls and fields.
+- Solid-color layers now use Amplify Color's neutral-to-tint BlendAmount cross-fade, fixing uneven intermediate colors.
+- Rebuilt the scene-only filter as a character-masked camera post-process: render the Chara layer on black, build a binary character silhouette on CPU, fill interior holes and dilate the edge by one mask pixel. Characters remain untouched while scene/background pixels receive the tint.
+- Opacity zero now fully deactivates both custom filters, clears BlendAmount/LUT/mask references and stops the scene mask camera. Re-enabling always reattaches its textures.
+- Added filter transition and LoadWorking summary logs; state summary includes scene-filter status/opacity.
+- This release folds all local fixes since 1.0.1 (internal test builds 1.0.2–1.0.5) into the requested 1.0.2 version number.
+
 ## 1.0.1
 
 - Lens and scene custom color filters now composite a solid single-color overlay: strength is opacity, and at 100% the tint color fully covers the affected image.

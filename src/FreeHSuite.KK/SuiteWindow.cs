@@ -321,9 +321,6 @@ namespace KK_FreeHStudioSuite
             if (lf.tint == null) lf.tint = new ColorValue(1f, 1f, 1f, 1f);
             ColorRow("滤镜颜色", lf.tint);
             lf.strength = SliderRow("滤镜不透明度（0–1）", lf.strength, 0f, 1f, "F3");
-            lf.saturation = SliderRow("饱和度（0–2）", lf.saturation, 0f, 2f, "F2");
-            lf.contrast = SliderRow("对比度（0.5–2）", lf.contrast, 0.5f, 2f, "F2");
-            lf.brightness = SliderRow("亮度（0.5–2）", lf.brightness, 0.5f, 2f, "F2");
             GUILayout.Label("Studio 的色味与色味2之后叠加一层单色滤镜；不透明度 100% 时画面被所选颜色完全覆盖。", GUILayout.Width(640f));
             EndSection();
 
@@ -340,17 +337,14 @@ namespace KK_FreeHStudioSuite
             if (f == null) return;
             bool oldEnabled = f.enabled;
             ColorValue oldTint = f.tint == null ? null : f.tint.Clone();
-            float oldStrength = f.strength, oldSaturation = f.saturation, oldContrast = f.contrast, oldBrightness = f.brightness;
+            float oldStrength = f.strength;
             f.enabled = GUILayout.Toggle(f.enabled, " 启用自定义场景颜色滤镜");
             if (f.tint == null) f.tint = new ColorValue(1f, 1f, 1f, 1f);
             ColorRow("滤镜颜色", f.tint);
             f.strength = SliderRow("滤镜不透明度（0–1）", f.strength, 0f, 1f, "F3");
-            f.saturation = SliderRow("饱和度（0–2）", f.saturation, 0f, 2f, "F2");
-            f.contrast = SliderRow("对比度（0.5–2）", f.contrast, 0.5f, 2f, "F2");
-            f.brightness = SliderRow("亮度（0.5–2）", f.brightness, 0.5f, 2f, "F2");
             GUILayout.Label("在 Studio 的色味与色味2之后叠加一层场景单色滤镜，角色不受影响；不透明度 100% 时场景被所选颜色完全覆盖。", GUILayout.Width(640f));
             bool tintChanged = oldTint == null || f.tint.r != oldTint.r || f.tint.g != oldTint.g || f.tint.b != oldTint.b;
-            if (f.enabled != oldEnabled || tintChanged || f.strength != oldStrength || f.saturation != oldSaturation || f.contrast != oldContrast || f.brightness != oldBrightness)
+            if (f.enabled != oldEnabled || tintChanged || f.strength != oldStrength)
                 _sceneFilterEdited = true;
         }
 

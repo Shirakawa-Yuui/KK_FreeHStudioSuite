@@ -30,10 +30,7 @@ namespace KK_FreeHStudioSuite
     {
         public bool enabled = false;
         public ColorValue tint = new ColorValue(1f, 1f, 1f, 1f);
-        public float strength = 0.5f;   // 0 = white/no cast, 1 = full tint multiply
-        public float saturation = 1f;   // 0 = grayscale, 1 = original, 2 = double saturation
-        public float contrast = 1f;     // 1 = original
-        public float brightness = 1f;   // 1 = original
+        public float strength = 0.5f;   // opacity of the solid color overlay (0 = original, 1 = fully covered)
 
         public LensColorFilterData Clone()
         {
@@ -168,15 +165,9 @@ namespace KK_FreeHStudioSuite
             if (lensColorFilter == null) lensColorFilter = new LensColorFilterData();
             if (lensColorFilter.tint == null) lensColorFilter.tint = new ColorValue(1f, 1f, 1f, 1f);
             lensColorFilter.strength = Mathf.Clamp01(lensColorFilter.strength);
-            lensColorFilter.saturation = Mathf.Clamp(lensColorFilter.saturation, 0f, 2f);
-            lensColorFilter.contrast = Mathf.Clamp(lensColorFilter.contrast, 0.5f, 2f);
-            lensColorFilter.brightness = Mathf.Clamp(lensColorFilter.brightness, 0.5f, 2f);
             if (sceneColorFilter == null) sceneColorFilter = new SceneColorFilterData();
             if (sceneColorFilter.tint == null) sceneColorFilter.tint = new ColorValue(1f, 1f, 1f, 1f);
             sceneColorFilter.strength = Mathf.Clamp01(sceneColorFilter.strength);
-            sceneColorFilter.saturation = Mathf.Clamp(sceneColorFilter.saturation, 0f, 2f);
-            sceneColorFilter.contrast = Mathf.Clamp(sceneColorFilter.contrast, 0.5f, 2f);
-            sceneColorFilter.brightness = Mathf.Clamp(sceneColorFilter.brightness, 0.5f, 2f);
             if (aoeColor == null) aoeColor = ColorValue.FromBytes(180, 180, 180);
             if (fogColor == null) fogColor = ColorValue.FromBytes(137, 193, 221);
             if (sunThresholdColor == null) sunThresholdColor = ColorValue.FromBytes(128, 128, 128);
@@ -209,9 +200,11 @@ namespace KK_FreeHStudioSuite
 
         public string Summary()
         {
-            return string.Format("LUT1={0} LUT2={1} blend={2:F2} LensColor={13} AO={3} Bloom={4} (I={5:F2},T={6:F2},Blur={7:F2}) DOF={8} Fog={9} Vignette={10} SunShafts={11} Shadow={12}",
+            string summary = string.Format("LUT1={0} LUT2={1} blend={2:F2} LensColor={13} AO={3} Bloom={4} (I={5:F2},T={6:F2},Blur={7:F2}) DOF={8} Fog={9} Vignette={10} SunShafts={11} Shadow={12}",
                 colorFlavor1, colorFlavor2, colorFlavorBlend, enableAOE, enableBloom, bloomIntensity, bloomThreshold, bloomBlur,
                 enableDepth, enableFog, enableVignette, enableSunShafts, enableShadow, lensColorFilter != null && lensColorFilter.enabled ? "on" : "off");
+            return summary + " SceneColor=" + (sceneColorFilter != null && sceneColorFilter.enabled ? "on" : "off")
+                + (sceneColorFilter == null ? "" : "(" + sceneColorFilter.strength.ToString("F3") + ")");
         }
     }
 
