@@ -1,0 +1,28 @@
+# Build output
+bin/
+obj/
+*.deps.json
+*.pdb
+
+# IDE / user files
+.vs/
+.idea/
+*.user
+*.suo
+*.sln.iml
+
+# Local artifacts (never part of source)
+*.zip
+*.log
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.dds
+*.unity3d
+*.json
+!src/**/*.json
+
+# OS files
+Thumbs.db
+.DS_Store
