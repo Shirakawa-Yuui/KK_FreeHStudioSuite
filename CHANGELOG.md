@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0
+
+- First stable release.
+- Studio screen effects and lighting in Koikatsu Free H, with real-time controls and full restore.
+- KK_TwoLut integration, H map environment isolation, scene Light reconstruction and Sideloader light-id compatibility.
+- Custom scene fill, camera-relative lens fill, independent lens color LUT and scene color filter.
+- Studio-ordered screen-effects layout, reviewed in-game copy, configurable hotkey (default F8).
+- JSON presets with save/load/delete, Exports/Imports folders and clipboard import/export.
+- Clean source tree; no game assets, cards, screenshots, logs, presets or personal paths.
+
 ## 0.6.2
 
 - Applied the reviewed in-game copy edits: shortened help labels and removed redundant explanatory lines.
