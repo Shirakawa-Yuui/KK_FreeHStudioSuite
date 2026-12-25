@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- Character light now keeps its rotation in H camera space (`localRotation`) instead of rewriting it to a fixed world rotation every frame. It therefore follows the view/character like the main game's native character light.
+- The X/Y angle controls now act as camera-local Euler angles. Restoring the original light still restores its original local rotation.
+
 ## 1.0.2
 
 - Custom lens and scene filters now use only color and opacity. Removed the unused saturation, contrast and brightness controls and fields.

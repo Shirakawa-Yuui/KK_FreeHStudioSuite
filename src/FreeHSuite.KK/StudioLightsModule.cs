@@ -480,10 +480,10 @@ namespace KK_FreeHStudioSuite
                 _charaLight.intensity = c.intensity;
                 _charaLight.shadows = c.shadow ? LightShadows.Soft : LightShadows.None;
                 _charaLight.enabled = true;
-                // Studio uses an absolute Euler rotation for its character-light root. H's light is a
-                // child of the camera, so set world rotation every frame to prevent camera rotation
-                // from dragging the Studio light direction along.
-                _charaLight.transform.rotation = Quaternion.Euler(c.rotX, c.rotY, 0f);
+                // H's native character light is a child of the H camera. Keep the rotation relative
+                // to its parent (camera-local), so the character light follows the camera/character
+                // when the view turns instead of staying fixed in world space.
+                _charaLight.transform.localRotation = Quaternion.Euler(c.rotX, c.rotY, 0f);
             }
             catch (Exception ex) { FreeHStudioSuite.Logger.LogWarning("Studio lights module: applying character light failed: " + ex.Message); }
         }

@@ -12,7 +12,7 @@ namespace KK_FreeHStudioSuite
         public const string GUID = "com.dsh.freehstudiosuite";
         public const string PluginName = "FreeH Studio Suite";
         public const string PluginNameInternal = "KK_FreeHStudioSuite";
-        public const string Version = "1.0.2";
+        public const string Version = "1.0.3";
 
         internal static new ManualLogSource Logger;
         internal static FreeHStudioSuite Instance;
